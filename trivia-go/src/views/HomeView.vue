@@ -2,9 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { Partida } from '../models/Partida.js'
 import { obtenerPreguntas } from '../data/preguntas.js'
-import { obtenerClasificacion } from '../services/resultadosApi.js'
+import { obtenerClasificacion, registrarPartida } from '../services/resultadosApi.js'
 import PantallaInicio from '../components/PantallaInicio.vue'
 import PantallaPregunta from '../components/PantallaPregunta.vue'
+import PantallaResultado from '../components/PantallaResultado.vue'
 
 const estado = ref('inicio')
 const partidaActual = ref(null)
@@ -13,6 +14,9 @@ const ultimoAlias = ref('')
 const top5 = ref([])
 const cargandoClasificacion = ref(true)
 const errorClasificacion = ref('')
+const guardandoPartida = ref(false)
+const guardadoOk = ref(false)
+const errorGuardado = ref('')
 
 const preguntaActual = computed(() => partidaActual.value?.obtenerPreguntaActual() || null)
 const resumenActual = computed(() => partidaActual.value?.obtenerResumen() || null)
@@ -31,9 +35,36 @@ async function cargarClasificacion() {
   }
 }
 
+async function guardarPartidaActual() {
+  if (!partidaActual.value || !partidaActual.value.estaTerminada() || partidaActual.value.guardada) {
+    return
+  }
+
+  // Bloquea envios duplicados mientras se guarda la partida
+  partidaActual.value.guardada = true
+  guardandoPartida.value = true
+  guardadoOk.value = false
+  errorGuardado.value = ''
+
+  try {
+    const datos = await registrarPartida(partidaActual.value.aRegistroGuardado())
+    top5.value = datos.top5
+    errorClasificacion.value = ''
+    guardadoOk.value = true
+  } catch (error) {
+    guardadoOk.value = false
+    errorGuardado.value = error.message
+  } finally {
+    guardandoPartida.value = false
+  }
+}
+
 function iniciarPartida(alias) {
   ultimoAlias.value = alias
   resultadoActual.value = null
+  guardandoPartida.value = false
+  guardadoOk.value = false
+  errorGuardado.value = ''
   partidaActual.value = new Partida({
     alias,
     preguntas: obtenerPreguntas(),
@@ -61,13 +92,21 @@ function manejarSiguiente() {
 
   if (partidaActual.value.estaTerminada()) {
     estado.value = 'resultado'
+    guardarPartidaActual()
   }
+}
+
+function jugarDeNuevo() {
+  iniciarPartida(ultimoAlias.value)
 }
 
 function volverAlInicio() {
   estado.value = 'inicio'
   partidaActual.value = null
   resultadoActual.value = null
+  guardadoOk.value = false
+  errorGuardado.value = ''
+  cargarClasificacion()
 }
 
 onMounted(() => {
@@ -98,23 +137,16 @@ onMounted(() => {
       @siguiente="manejarSiguiente"
     />
 
-    <section v-else-if="estado === 'resultado' && resumenActual" class="tarjeta provisional">
-      <h2>Resultado de {{ resumenActual.alias }}</h2>
-      <p>Aciertos: {{ resumenActual.aciertos }}</p>
-      <p>Errores: {{ resumenActual.errores }}</p>
-      <p>Puntaje: {{ resumenActual.puntaje }} de 100</p>
-      <button type="button" class="btn btn-secundario" @click="volverAlInicio">
-        Volver al inicio
-      </button>
-    </section>
+    <PantallaResultado
+      v-else-if="estado === 'resultado' && resumenActual"
+      :resumen="resumenActual"
+      :top5="top5"
+      :guardando="guardandoPartida"
+      :guardado-ok="guardadoOk"
+      :error-guardado="errorGuardado"
+      :error-clasificacion="errorClasificacion"
+      @volver-a-jugar="jugarDeNuevo"
+      @cambiar-alias="volverAlInicio"
+    />
   </main>
 </template>
-
-<style scoped>
-.provisional {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
-}
-</style>
