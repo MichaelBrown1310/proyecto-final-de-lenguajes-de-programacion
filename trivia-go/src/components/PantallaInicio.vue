@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { validarAlias } from '../models/Partida.js'
 import TablaClasificacion from './TablaClasificacion.vue'
 
@@ -26,6 +26,11 @@ const emit = defineEmits(['iniciar'])
 
 const aliasTexto = ref(props.aliasInicial)
 const errorAlias = ref('')
+const inputAlias = ref(null)
+
+onMounted(() => {
+  inputAlias.value?.focus()
+})
 
 watch(
   () => props.aliasInicial,
@@ -38,6 +43,7 @@ function manejarInicio() {
   const resultado = validarAlias(aliasTexto.value)
   if (!resultado.valido) {
     errorAlias.value = resultado.error
+    inputAlias.value?.focus()
     return
   }
 
@@ -61,11 +67,13 @@ function manejarInicio() {
         <label for="alias-input" class="etiqueta">Alias</label>
         <input
           id="alias-input"
+          ref="inputAlias"
           v-model="aliasTexto"
           type="text"
           class="campo-texto"
           placeholder="Tu alias"
           autocomplete="off"
+          :aria-invalid="Boolean(errorAlias)"
         />
 
         <p v-if="errorAlias" class="aviso aviso-error" role="alert">

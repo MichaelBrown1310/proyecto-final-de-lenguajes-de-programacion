@@ -1,7 +1,8 @@
 <script setup>
+import { nextTick, ref, watch } from 'vue'
 import TablaClasificacion from './TablaClasificacion.vue'
 
-defineProps({
+const props = defineProps({
   resumen: {
     type: Object,
     required: true,
@@ -29,6 +30,19 @@ defineProps({
 })
 
 const emit = defineEmits(['volver-a-jugar', 'cambiar-alias'])
+const botonVolver = ref(null)
+
+watch(
+  () => props.guardando,
+  (estaGuardando) => {
+    if (!estaGuardando) {
+      nextTick(() => {
+        botonVolver.value?.focus()
+      })
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -64,6 +78,7 @@ const emit = defineEmits(['volver-a-jugar', 'cambiar-alias'])
 
       <div class="acciones">
         <button
+          ref="botonVolver"
           type="button"
           class="btn btn-primario"
           :disabled="guardando"

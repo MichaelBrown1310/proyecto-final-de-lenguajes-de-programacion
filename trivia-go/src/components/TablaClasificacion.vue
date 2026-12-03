@@ -24,24 +24,26 @@ defineProps({
     <p v-else-if="partidas.length === 0" class="texto-suave">
       Aun no hay partidas guardadas.
     </p>
-    <table v-else class="tabla">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Alias</th>
-          <th>Aciertos</th>
-          <th>Puntaje</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(partida, indice) in partidas" :key="partida.numero ?? indice">
-          <td>{{ indice + 1 }}</td>
-          <td>{{ partida.alias }}</td>
-          <td>{{ partida.aciertos }}</td>
-          <td>{{ partida.puntaje }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-else class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Alias</th>
+            <th>Aciertos</th>
+            <th>Puntaje</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(partida, indice) in partidas" :key="partida.numero ?? indice">
+            <td>{{ indice + 1 }}</td>
+            <td>{{ partida.alias }}</td>
+            <td>{{ partida.aciertos }}</td>
+            <td>{{ partida.puntaje }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

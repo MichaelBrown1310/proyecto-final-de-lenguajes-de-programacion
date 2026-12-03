@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
   pregunta: {
@@ -32,6 +32,8 @@ const emit = defineEmits(['confirmar', 'siguiente'])
 
 const opcionSeleccionada = ref('')
 const errorSeleccion = ref('')
+const botonesOpciones = ref([])
+const botonSiguiente = ref(null)
 
 const esUltima = computed(() => props.numeroActual >= props.totalPreguntas)
 
@@ -40,8 +42,48 @@ watch(
   () => {
     opcionSeleccionada.value = ''
     errorSeleccion.value = ''
+    nextTick(() => {
+      botonesOpciones.value[0]?.focus()
+    })
   },
 )
+
+watch(
+  () => props.resultadoActual,
+  (nuevo) => {
+    if (nuevo) {
+      nextTick(() => {
+        botonSiguiente.value?.focus()
+      })
+    }
+  },
+)
+
+function manejarTeclado(evento) {
+  if (props.resultadoActual || evento.ctrlKey || evento.altKey || evento.metaKey) {
+    return
+  }
+
+  if (!['1', '2', '3', '4'].includes(evento.key)) {
+    return
+  }
+
+  const indice = Number(evento.key) - 1
+  const opcion = props.pregunta.opciones[indice]
+  if (opcion) {
+    seleccionarOpcion(opcion)
+    botonesOpciones.value[indice]?.focus()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', manejarTeclado)
+  botonesOpciones.value[0]?.focus()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', manejarTeclado)
+})
 
 function seleccionarOpcion(opcion) {
   if (props.resultadoActual) {
@@ -96,6 +138,7 @@ function claseOpcion(opcion) {
       <button
         v-for="(opcion, indice) in pregunta.opciones"
         :key="opcion"
+        ref="botonesOpciones"
         type="button"
         class="opcion"
         :class="claseOpcion(opcion)"
@@ -132,7 +175,13 @@ function claseOpcion(opcion) {
     >
       Confirmar
     </button>
-    <button v-else type="button" class="btn btn-primario" @click="emit('siguiente')">
+    <button
+      v-else
+      ref="botonSiguiente"
+      type="button"
+      class="btn btn-primario"
+      @click="emit('siguiente')"
+    >
       {{ esUltima ? 'Ver resultado' : 'Siguiente pregunta' }}
     </button>
   </section>
